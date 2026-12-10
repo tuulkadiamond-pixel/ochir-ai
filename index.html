@@ -152,7 +152,7 @@ const openApp = async () => {
       const by = Object.fromEntries(members.map((x) => [x.id, x])), root = by[rootId];
       const under = (x) => { let p = x, d = 1; while (p && d < 80) { if (p.id === rootId) return d; p = by[p.sp]; d++; } return 0; };
       members = members.filter((x) => under(x)).map((x) => ({ ...x, lvl: under(x), sp: x.id === rootId ? null : x.sp }));
-      const ids = new Set(members.map((x) => x.id)); ordList = ordList.filter((o) => ids.has(o.id));
+      const ids = new Set(members.map((x) => x.id)); ordList = ordList.filter((o) => ids.has(o.id) || ids.has(o.by));
       team = { period: m.period, asOf: m.asOf, closed: !!m.closed, root: rootId, greet: root ? root.name : rootId, members };
     }
     const orders = { asOf: m.asOf, orders: ordList };
@@ -171,11 +171,11 @@ const badge = async () => { if (!me?.admin) return; const { data } = await sb.rp
 addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); });
 $("gear").onclick = () => {
   sheet(`<h2>Миний аккаунт</h2><p>${esc(me.name || "")} · ID ${esc(me.amway_id)}</p><div class="menu">
-    <button class="btn" id="mPw">Нууц үг солих</button>
+    <button class="btn" id="mOrd">Захиалгын түүх оруулах</button><button class="btn" id="mPw">Нууц үг солих</button>
     ${me.admin ? '<button class="btn" id="mAs">' + (viewAs ? "Өөрийнхөө харагдац руу буцах" : "Өөр хүний нүдээр харах") + '</button><button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
     <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
   $("mOut").onclick = logout; $("mClose").onclick = () => { $("sheet").hidden = true; };
-  $("mPw").onclick = pwSheet;
+  $("mPw").onclick = pwSheet; $("mOrd").onclick = ordSheet;
   if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; $("mAs").onclick = viewAs ? () => { viewAs = null; $("sheet").hidden = true; openApp(); } : asSheet; }
 };
 const pwSheet = () => {
@@ -217,6 +217,38 @@ const asSheet = () => {
   sheet(`<h2>Өөр хүний нүдээр харах</h2><p>Тухайн ABO нэвтрэхэд яг юу харагдахыг үзнэ.</p>` + L.map((x) => `<div class="row"><div><b>${esc(x.name)}</b><small>ID ${esc(x.id)}</small></div><button class="mini" data-v="${esc(x.id)}">Харах</button></div>`).join("") + `<button class="btn ghost" id="bk">Буцах</button>`);
   $("bk").onclick = $("gear").onclick;
   for (const b of $("panel").querySelectorAll("[data-v]")) b.onclick = () => { viewAs = b.dataset.v; $("sheet").hidden = true; openApp(); };
+};
+
+const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "xlsx.js"; sc.onload = ok; sc.onerror = () => no(new Error("Файл уншигч ачаалагдсангүй")); document.head.appendChild(sc); });
+const parseOrders = (rows) => {
+  const hi = rows.findIndex((r) => r.some((c) => String(c).trim() === "Захиалгын дугаар"));
+  if (hi < 0) throw new Error("Энэ Amway-ийн захиалгын түүхийн файл биш байна (\"Захиалгын дугаар\" багана алга).");
+  const H = rows[hi].map((c) => String(c).trim()), col = (n) => H.indexOf(n);
+  const c = { id: col("Хэрэглэгчийн дугаар"), name: col("Хэрэглэгчийн нэр"), no: col("Захиалгын дугаар"), date: col("Байршуулсан огноо"), item: col("Бүтээгдэхүүний нэр"), st: col("Хүргэлтийн төлөв"), pay: col("Төлбөрийн төлөв"), pv: col("Оноо"), amt: col("Нийт дүн") };
+  const dt = (v) => { if (typeof v === "number") { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); } const t = String(v || "").trim(); const m = t.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : t; };
+  const num = (v) => parseFloat(String(v ?? "").replace(/[\s,]/g, "")) || 0;
+  const D = new Map();
+  for (const r of rows.slice(hi + 1)) {
+    const no = String(r[c.no] ?? "").trim(), id = String(r[c.id] ?? "").trim(); if (!no || !id) continue;
+    let o = D.get(no); if (!o) D.set(no, o = { id, name: String(r[c.name] ?? "").trim(), no, date: dt(r[c.date]), pv: num(r[c.pv]), amt: num(r[c.amt]), st: String(r[c.st] ?? ""), pay: String(r[c.pay] ?? ""), items: [] });
+    const it = String(r[c.item] ?? "").trim(); if (it) { const e = o.items.find((x) => x[0] === it); e ? e[1]++ : o.items.push([it, 1]); }
+  }
+  return [...D.values()];
+};
+const ordSheet = () => {
+  sheet(`<h2>Захиалгын түүх оруулах</h2><p>Amway сайтаас татсан <b>Захиалгын түүх</b> файлаа (.xls эсвэл .xlsx) сонгоно уу. Таны болон таны доорх хүмүүсийн захиалга Очирт нэмэгдэж, таны дээд шугамынханд ч харагдана.</p><input class="in" type="file" id="oF" accept=".xls,.xlsx,.csv"><div class="err" id="oErr"></div><button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = $("gear").onclick;
+  $("oF").onchange = async () => {
+    const f = $("oF").files[0]; if (!f) return; $("oErr").className = "err"; $("oErr").textContent = "Уншиж байна…";
+    try {
+      await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      const list = parseOrders(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" }));
+      if (!list.length) throw new Error("Файлд захиалга олдсонгүй.");
+      $("oErr").textContent = `${list.length} захиалга оруулж байна…`;
+      let ok = 0, sk = 0; for (let i = 0; i < list.length; i += 500) { const { data, error } = await sb.rpc("upload_orders", { rows: list.slice(i, i + 500) }); if (error) throw error; ok += data.ok; sk += data.skipped; }
+      cache = null; $("oErr").className = "err ok"; $("oErr").textContent = `Орлоо ✓ ${ok} захиалга` + (sk ? ` (${sk} нь таны багийнх биш тул алгассан)` : "") + ". Дахин ачаалж байна…"; setTimeout(() => location.reload(), 1800);
+    } catch (e) { $("oErr").textContent = msg(e); }
+  };
 };
 const impSheet = () => {
   sheet(`<h2>Мэдээлэл оруулах</h2><p>Claude-ын бэлдэж өгсөн <b>ochir-data.json</b> файлыг сонгоно уу.</p><input class="in" type="file" id="impF" accept=".json,application/json"><div class="err" id="impErr"></div><button class="btn ghost" id="bk">Буцах</button>`);
