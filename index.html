@@ -13,51 +13,212 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:radial-gradient(120% 80% at 50% 30%,#2a2520,#0c0b0a);color:#efe3c6;font:16px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
-.box{width:min(360px,100%);text-align:center}
-img{width:120px;height:120px;border-radius:28px;box-shadow:0 12px 40px #0008}
-h1{font:600 30px/1.1 Georgia,serif;letter-spacing:.04em;margin:20px 0 6px;color:#e6cf98}
-p{margin:0 0 22px;color:#b9ab8d;font-size:14px}
-input{display:block;margin-bottom:10px;width:100%;font-size:17px;padding:14px 16px;border-radius:12px;border:1px solid #5a4b30;background:#1a1714;color:#f4e8cc;outline:none}
-input:focus{border-color:#d6b46c}
-input[type=checkbox]{display:inline;width:auto;margin:0;padding:0}label{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0;font-size:14px;color:#cdbf9f}
-button{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:linear-gradient(#e6cf98,#c9a45c);color:#1b1610}
+body{background:radial-gradient(120% 80% at 50% 30%,#2a2520,#0c0b0a);color:#efe3c6;font:16px/1.5 -apple-system,system-ui,sans-serif}
+.screen{min-height:100%;display:grid;place-items:center;padding:24px}
+.box{width:min(380px,100%);text-align:center}
+.logo{width:110px;height:110px;border-radius:26px;box-shadow:0 12px 40px #0008}
+h1{font:600 30px/1.1 Georgia,serif;letter-spacing:.04em;margin:18px 0 6px;color:#e6cf98}
+p{margin:0 0 18px;color:#b9ab8d;font-size:14px}
+.in{display:block;width:100%;font-size:17px;padding:14px 16px;margin-bottom:10px;border-radius:12px;border:1px solid #5a4b30;background:#1a1714;color:#f4e8cc;outline:none}
+.in:focus{border-color:#d6b46c}
+.btn{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:linear-gradient(#e6cf98,#c9a45c);color:#1b1610;cursor:pointer}
+.btn.ghost{background:none;border:1px solid #5a4b30;color:#e6cf98;margin-top:10px}
+.link{background:none;border:0;color:#d6b46c;font-size:15px;margin-top:16px;cursor:pointer;text-decoration:underline}
 .err{color:#ff9a8a;min-height:22px;font-size:14px;margin-top:10px}
+.ok{color:#9fd9b4}
+#app{position:fixed;inset:0;background:#f4f1ec}
+#app iframe{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0}
+#gear{position:fixed;z-index:30;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:40px;border-radius:50%;border:1px solid #d9cdb4;background:#fffdfa;color:#6e665c;font-size:20px;cursor:pointer;box-shadow:0 2px 10px #0002}
+#gear b{position:absolute;top:-4px;right:-4px;background:#c0392b;color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
+.sheet{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:end center}
+.panel{width:min(520px,100%);max-height:88%;overflow:auto;background:#1a1714;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));color:#efe3c6}
+.panel h2{font:600 22px Georgia,serif;color:#e6cf98;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2e2820}
+.row small{color:#a89a7c;display:block}
+.mini{font-size:14px;padding:8px 12px;border-radius:9px;border:0;cursor:pointer;background:#e6cf98;color:#1b1610;font-weight:600}
+.mini.no{background:#3a2f26;color:#f0b9a8}
+.menu .btn{margin-bottom:10px}
+[hidden]{display:none!important}
 </style></head><body>
-<form class="box" id="f" hidden>
-<img src="icon-512.png" alt="">
-<h1>ОЧИР AI</h1><p>Amway ID, нууц үгээ оруулна уу</p>
-<input id="uid" inputmode="numeric" autocomplete="username" placeholder="Amway ID дугаар" required>
-<input type="password" id="pw" autocomplete="current-password" placeholder="Нууц үг" required>
-<label><input type="checkbox" id="rm" checked> Энэ төхөөрөмж дээр сануулах</label>
-<button type="submit">Нээх</button><div class="err" id="err"></div>
-</form>
+
+<div class="screen" id="sLogin" hidden><form class="box" id="fLogin">
+  <img class="logo" src="icon-512.png" alt="">
+  <h1>ОЧИР AI</h1><p>Amway ID, нууц үгээрээ нэвтэрнэ үү</p>
+  <input class="in" id="lId" inputmode="numeric" autocomplete="username" placeholder="Amway ID дугаар" required>
+  <input class="in" id="lPw" type="password" autocomplete="current-password" placeholder="Нууц үг" required>
+  <button class="btn" type="submit">Нэвтрэх</button>
+  <div class="err" id="lErr"></div>
+  <button class="link" type="button" id="toSignup">Шинээр бүртгүүлэх</button>
+  <p style="margin-top:14px;font-size:13px">Нууц үгээ мартсан бол Туулкад хандаарай.</p>
+</form></div>
+
+<div class="screen" id="sSignup" hidden><form class="box" id="fSignup">
+  <img class="logo" src="icon-512.png" alt="">
+  <h1>Бүртгүүлэх</h1><p>Amway ID-гаа оруулаад өөрийн нууц үгээ сонгоно уу (8+ тэмдэгт)</p>
+  <input class="in" id="rId" inputmode="numeric" autocomplete="username" placeholder="Amway ID дугаар" required>
+  <input class="in" id="rPw" type="password" autocomplete="new-password" placeholder="Нууц үг" minlength="8" required>
+  <input class="in" id="rPw2" type="password" autocomplete="new-password" placeholder="Нууц үг дахин" minlength="8" required>
+  <button class="btn" type="submit">Бүртгүүлэх</button>
+  <div class="err" id="rErr"></div>
+  <button class="link" type="button" id="toLogin">Бүртгэлтэй юу? Нэвтрэх</button>
+</form></div>
+
+<div class="screen" id="sPending" hidden><div class="box">
+  <img class="logo" src="icon-512.png" alt="">
+  <h1>Хүлээгдэж байна</h1>
+  <p id="pendTxt">Таны бүртгэлийг Туулка зөвшөөрсний дараа нээгдэнэ.</p>
+  <button class="btn" type="button" id="pendRe">Дахин шалгах</button>
+  <button class="btn ghost" type="button" data-out>Гарах</button>
+</div></div>
+
+<div class="screen" id="sLoading"><div class="box"><img class="logo" src="icon-512.png" alt=""><h1>ОЧИР AI</h1><p id="loadTxt">Ачаалж байна…</p></div></div>
+
+<div id="app" hidden><iframe id="frame" title="Очир AI"></iframe><button id="gear" type="button" aria-label="Тохиргоо">⚙</button></div>
+
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
+
+<script src="supabase.js"></script>
 <script>
 {
-const b64=(s)=>Uint8Array.from(atob(s),(c)=>c.charCodeAt(0)), A="ochirAuth";
-const hx=async(t)=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map((x)=>x.toString(16).padStart(2,"0")).join("").slice(0,20);
-const load=async(id)=>{const r=await fetch("u/"+(await hx("ochir:"+id))+".enc",{cache:"no-cache"});if(!r.ok)throw new Error("id");return b64(await r.text());};
-const open_=async(d,raw)=>{
-  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
-  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(16,28)},key,d.slice(28)));
-  document.open();document.write(html);document.close();
+const URL_ = "https://bixepfeazqzeftztxfrv.supabase.co", KEY = "sb_publishable_ntkKm7IqtllAie9sGnbzow_cTkYlmS8";
+const sb = supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (id) => document.getElementById(id);
+const mail = (id) => `${String(id).trim()}@ochir-ai.app`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const show = (id) => { for (const s of ["sLogin", "sSignup", "sPending", "sLoading", "app"]) $(s).hidden = s !== id; };
+let me = null;
+
+const ERR = { "Invalid login credentials": "ID эсвэл нууц үг буруу байна.", "User already registered": "Энэ ID аль хэдийн бүртгэлтэй байна. Нэвтэрнэ үү.", unknown_id: "Энэ ID манай багийн жагсаалтад алга.", taken: "Энэ ID-г өөр хүн бүртгүүлсэн байна. Туулкад хандаарай." };
+const msg = (e) => { const m = e?.message || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "Алдаа: " + m; };
+
+$("toSignup").onclick = () => show("sSignup");
+$("toLogin").onclick = () => show("sLogin");
+for (const b of document.querySelectorAll("[data-out]")) b.onclick = () => logout();
+const logout = async () => { await sb.auth.signOut(); location.reload(); };
+
+$("fLogin").onsubmit = async (e) => {
+  e.preventDefault(); $("lErr").textContent = "Нэвтэрч байна…";
+  const { error } = await sb.auth.signInWithPassword({ email: mail($("lId").value), password: $("lPw").value });
+  if (error) { $("lErr").textContent = msg(error); return; }
+  $("lErr").textContent = ""; route();
 };
-const derive=async(d,pw)=>{
-  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:d.slice(0,16),iterations:310000},base,256));
+$("fSignup").onsubmit = async (e) => {
+  e.preventDefault(); const id = $("rId").value.trim(), pw = $("rPw").value;
+  if (pw !== $("rPw2").value) { $("rErr").textContent = "Хоёр нууц үг таарахгүй байна."; return; }
+  $("rErr").textContent = "Бүртгэж байна…";
+  const { data, error } = await sb.auth.signUp({ email: mail(id), password: pw });
+  if (error) { $("rErr").textContent = msg(error); return; }
+  if (!data.session) { $("rErr").textContent = "Бүртгэл үүссэн ч нэвтрэх боломжгүй байна. Туулкад хандаарай."; return; }
+  const r = await sb.rpc("register_amway", { aid: id });
+  if (r.error) { $("rErr").textContent = msg(r.error); await sb.auth.signOut(); return; }
+  $("rErr").textContent = ""; route();
 };
-const f=document.getElementById("f"),err=document.getElementById("err");
-f.onsubmit=async(e)=>{e.preventDefault();err.textContent="Нээж байна…";
-  const rm=document.getElementById("rm").checked,id=document.getElementById("uid").value.trim();
-  let d;try{d=await load(id)}catch{err.textContent="ID буруу байна, эсвэл интернэт алга.";return}
-  try{const raw=await derive(d,document.getElementById("pw").value);
-    const ok=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]).then((k)=>crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(16,28)},k,d.slice(28)));
-    try{if(rm)localStorage.setItem(A,JSON.stringify({id,k:btoa(String.fromCharCode(...raw))}))}catch{}
-    await open_(d,raw);
-  }catch{err.textContent="Нууц үг буруу байна."}};
-(async()=>{let s;try{s=JSON.parse(localStorage.getItem(A)||"null")}catch{}
-  if(s&&s.id&&s.k){try{await open_(await load(s.id),b64(s.k));return}catch{if(navigator.onLine){try{localStorage.removeItem(A)}catch{}}}}
-  f.hidden=false;document.getElementById("uid").focus();})();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("pendRe").onclick = () => route();
+
+const route = async () => {
+  show("sLoading");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { show("sLogin"); return; }
+  const st = await sb.rpc("my_status");
+  me = st.data;
+  if (!me) {  // signed up but the ID claim did not finish
+    const id = session.user.email.split("@")[0];
+    const r = await sb.rpc("register_amway", { aid: id });
+    if (r.error) { show("sPending"); $("pendTxt").textContent = msg(r.error); return; }
+    return route();
+  }
+  if (me.status !== "approved") { show("sPending"); $("pendTxt").textContent = me.status === "rejected" ? "Таны бүртгэлийг зөвшөөрөөгүй байна. Туулкад хандаарай." : "Таны бүртгэлийг Туулка зөвшөөрсний дараа нээгдэнэ."; return; }
+  await openApp();
+};
+
+const all = async (q) => { const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw error; out.push(...data); if (data.length < 1000) return out; } };
+const openApp = async () => {
+  $("loadTxt").textContent = "Мэдээлэл татаж байна…";
+  try {
+    const [mem, ord, meta, tpl] = await Promise.all([
+      all(() => sb.from("members").select("id,sp,data").order("id")),
+      all(() => sb.from("orders").select("data").order("no")),
+      sb.from("meta").select("v").eq("k", "team").maybeSingle(),
+      sb.from("app_files").select("body").eq("name", "template").maybeSingle(),
+    ]);
+    if (!tpl.data) { $("loadTxt").textContent = "Апп хараахан бэлэн болоогүй байна. Туулка мэдээллээ оруулсны дараа нээгдэнэ."; if (me.admin) { show("app"); $("frame").srcdoc = "<p style='font:16px system-ui;padding:40px'>Мэдээлэл алга. ⚙ → Мэдээлэл оруулах.</p>"; } return; }
+    const m = meta.data?.v || {};
+    let members = mem.map((r) => r.data), team;
+    if (me.admin) team = { period: m.period, asOf: m.asOf, closed: !!m.closed, members };
+    else {
+      const by = Object.fromEntries(members.map((x) => [x.id, x])), root = by[me.amway_id];
+      const depth = (x) => { let d = 1, p = x; while (p && p.id !== me.amway_id && d < 80) { p = by[p.sp]; d++; } return d; };
+      members = members.map((x) => ({ ...x, lvl: x.id === me.amway_id ? 1 : depth(x), sp: x.id === me.amway_id ? null : x.sp }));
+      team = { period: m.period, asOf: m.asOf, closed: !!m.closed, root: me.amway_id, greet: root ? root.name : me.amway_id, members };
+    }
+    const orders = { asOf: m.asOf, orders: ord.map((r) => r.data) };
+    const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders) }).replace(/</g, "\\u003c");
+    const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+      + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>';
+    $("frame").srcdoc = head + tpl.data.body + "</body></html>";
+    show("app"); badge();
+  } catch (e) { $("loadTxt").textContent = msg(e); }
+};
+
+// settings sheet
+const sheet = (html) => { $("panel").innerHTML = html; $("sheet").hidden = false; };
+$("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
+const badge = async () => { if (!me?.admin) return; const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); };
+$("gear").onclick = () => {
+  sheet(`<h2>${esc(me.name || me.amway_id)}</h2><p>ID ${esc(me.amway_id)}</p><div class="menu">
+    <button class="btn" id="mPw">Нууц үг солих</button>
+    ${me.admin ? '<button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
+    <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
+  $("mOut").onclick = logout; $("mClose").onclick = () => { $("sheet").hidden = true; };
+  $("mPw").onclick = pwSheet;
+  if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; }
+};
+const pwSheet = () => {
+  sheet(`<h2>Нууц үг солих</h2><form id="fPw"><input class="in" id="nPw" type="password" autocomplete="new-password" minlength="8" placeholder="Шинэ нууц үг (8+ тэмдэгт)" required>
+    <input class="in" id="nPw2" type="password" autocomplete="new-password" minlength="8" placeholder="Шинэ нууц үг дахин" required>
+    <button class="btn" type="submit">Хадгалах</button><div class="err" id="pwErr"></div></form><button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = $("gear").onclick;
+  $("fPw").onsubmit = async (e) => {
+    e.preventDefault(); if ($("nPw").value !== $("nPw2").value) { $("pwErr").textContent = "Хоёр нууц үг таарахгүй байна."; return; }
+    const { error } = await sb.auth.updateUser({ password: $("nPw").value });
+    $("pwErr").className = error ? "err" : "err ok"; $("pwErr").textContent = error ? msg(error) : "Нууц үг солигдлоо ✓";
+  };
+};
+const reqSheet = async () => {
+  sheet(`<h2>Бүртгэлүүд</h2><div id="rq">Ачаалж байна…</div><button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = $("gear").onclick;
+  const { data, error } = await sb.rpc("admin_requests");
+  if (error) { $("rq").textContent = msg(error); return; }
+  const L = { pending: "Хүлээгдэж буй", approved: "Зөвшөөрсөн", rejected: "Татгалзсан" };
+  $("rq").innerHTML = data.filter((r) => r.amway_id !== me.amway_id).map((r) => `<div class="row"><div><b>${esc(r.name || "?")}</b><small>ID ${esc(r.amway_id)} · ${esc(r.type || "")} · ${L[r.status]}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+    ${r.status !== "approved" ? `<button class="mini" data-u="${esc(r.user_id)}" data-s="approved">Зөвшөөрөх</button>` : ""}
+    ${r.status !== "rejected" ? `<button class="mini no" data-u="${esc(r.user_id)}" data-s="rejected">Хаах</button>` : ""}
+    <button class="mini no" data-a="${esc(r.amway_id)}">Нууц үг</button></div></div>`).join("") || "Одоохондоо бүртгэл алга.";
+  for (const b of $("rq").querySelectorAll("[data-u]")) b.onclick = async () => { b.disabled = true; const { error } = await sb.rpc("admin_set_status", { uid: b.dataset.u, st: b.dataset.s }); if (error) alertIn(msg(error)); reqSheet(); badge(); };
+  for (const b of $("rq").querySelectorAll("[data-a]")) b.onclick = () => resetSheet(b.dataset.a);
+};
+const alertIn = (t) => { const d = document.createElement("div"); d.className = "err"; d.textContent = t; $("panel").prepend(d); };
+const resetSheet = (aid) => {
+  sheet(`<h2>Нууц үг шинэчлэх</h2><p>ID ${esc(aid)}-д шинэ нууц үг өгөөд, түүнийгээ тухайн хүнд хэлнэ.</p><form id="fR"><input class="in" id="rsPw" minlength="8" placeholder="Шинэ нууц үг (8+ тэмдэгт)" required><button class="btn" type="submit">Шинэчлэх</button><div class="err" id="rsErr"></div></form><button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = reqSheet;
+  $("fR").onsubmit = async (e) => {
+    e.preventDefault(); $("rsErr").textContent = "…";
+    const { data, error } = await sb.functions.invoke("admin-user", { body: { action: "reset", amway_id: aid, password: $("rsPw").value } });
+    $("rsErr").className = error || data?.error ? "err" : "err ok"; $("rsErr").textContent = error || data?.error ? msg(error || data.error) : "Шинэчлэгдлээ ✓";
+  };
+};
+const impSheet = () => {
+  sheet(`<h2>Мэдээлэл оруулах</h2><p>Claude-ын бэлдэж өгсөн <b>ochir-data.json</b> файлыг сонгоно уу.</p><input class="in" type="file" id="impF" accept=".json,application/json"><div class="err" id="impErr"></div><button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = $("gear").onclick;
+  $("impF").onchange = async () => {
+    const f = $("impF").files[0]; if (!f) return; $("impErr").className = "err"; $("impErr").textContent = "Оруулж байна…";
+    try { const payload = JSON.parse(await f.text()); const { data, error } = await sb.rpc("admin_import", { payload }); if (error) throw error;
+      $("impErr").className = "err ok"; $("impErr").textContent = `Орлоо ✓ ${data.members ?? 0} хүн, ${data.orders ?? 0} захиалга. Дахин ачаалж байна…`; setTimeout(() => location.reload(), 1500);
+    } catch (e) { $("impErr").textContent = msg(e); }
+  };
+};
+
+route();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script></body></html>
