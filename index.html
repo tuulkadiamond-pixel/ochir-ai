@@ -132,26 +132,29 @@ const route = async () => {
 };
 
 const all = async (q) => { const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw error; out.push(...data); if (data.length < 1000) return out; } };
+let cache = null, viewAs = null;
 const openApp = async () => {
   $("loadTxt").textContent = "Мэдээлэл татаж байна…";
   try {
-    const [mem, ord, meta, tpl] = await Promise.all([
+    const [mem, ord, meta, tpl] = cache || (cache = await Promise.all([
       all(() => sb.from("members").select("id,sp,data").order("id")),
       all(() => sb.from("orders").select("data").order("no")),
       sb.from("meta").select("v").eq("k", "team").maybeSingle(),
       sb.from("app_files").select("body").eq("name", "template").maybeSingle(),
-    ]);
+    ]));
     if (!tpl.data) { $("loadTxt").textContent = "Апп хараахан бэлэн болоогүй байна. Туулка мэдээллээ оруулсны дараа нээгдэнэ."; if (me.admin) { show("app"); $("frame").srcdoc = "<p style='font:16px system-ui;padding:40px'>Мэдээлэл алга. ⚙ → Мэдээлэл оруулах.</p>"; } return; }
     const m = meta.data?.v || {};
-    let members = mem.map((r) => r.data), team;
-    if (me.admin) team = { period: m.period, asOf: m.asOf, closed: !!m.closed, members };
+    let members = mem.map((r) => r.data), team, ordList = ord.map((r) => r.data);
+    const rootId = me.admin ? viewAs : me.amway_id;
+    if (!rootId) team = { period: m.period, asOf: m.asOf, closed: !!m.closed, members };
     else {
-      const by = Object.fromEntries(members.map((x) => [x.id, x])), root = by[me.amway_id];
-      const depth = (x) => { let d = 1, p = x; while (p && p.id !== me.amway_id && d < 80) { p = by[p.sp]; d++; } return d; };
-      members = members.map((x) => ({ ...x, lvl: x.id === me.amway_id ? 1 : depth(x), sp: x.id === me.amway_id ? null : x.sp }));
-      team = { period: m.period, asOf: m.asOf, closed: !!m.closed, root: me.amway_id, greet: root ? root.name : me.amway_id, members };
+      const by = Object.fromEntries(members.map((x) => [x.id, x])), root = by[rootId];
+      const under = (x) => { let p = x, d = 1; while (p && d < 80) { if (p.id === rootId) return d; p = by[p.sp]; d++; } return 0; };
+      members = members.filter((x) => under(x)).map((x) => ({ ...x, lvl: under(x), sp: x.id === rootId ? null : x.sp }));
+      const ids = new Set(members.map((x) => x.id)); ordList = ordList.filter((o) => ids.has(o.id));
+      team = { period: m.period, asOf: m.asOf, closed: !!m.closed, root: rootId, greet: root ? root.name : rootId, members };
     }
-    const orders = { asOf: m.asOf, orders: ord.map((r) => r.data) };
+    const orders = { asOf: m.asOf, orders: ordList };
     const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders) }).replace(/</g, "\\u003c");
     const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
       + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>';
@@ -167,11 +170,11 @@ const badge = async () => { if (!me?.admin) return; const { data } = await sb.rp
 $("gear").onclick = () => {
   sheet(`<h2>${esc(me.name || me.amway_id)}</h2><p>ID ${esc(me.amway_id)}</p><div class="menu">
     <button class="btn" id="mPw">Нууц үг солих</button>
-    ${me.admin ? '<button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
+    ${me.admin ? '<button class="btn" id="mAs">' + (viewAs ? "Өөрийнхөө харагдац руу буцах" : "Өөр хүний нүдээр харах") + '</button><button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
     <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
   $("mOut").onclick = logout; $("mClose").onclick = () => { $("sheet").hidden = true; };
   $("mPw").onclick = pwSheet;
-  if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; }
+  if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; $("mAs").onclick = viewAs ? () => { viewAs = null; $("sheet").hidden = true; openApp(); } : asSheet; }
 };
 const pwSheet = () => {
   sheet(`<h2>Нууц үг солих</h2><form id="fPw"><input class="in" id="nPw" type="password" autocomplete="new-password" minlength="8" placeholder="Шинэ нууц үг (8+ тэмдэгт)" required>
@@ -206,6 +209,12 @@ const resetSheet = (aid) => {
     const { data, error } = await sb.functions.invoke("admin-user", { body: { action: "reset", amway_id: aid, password: $("rsPw").value } });
     $("rsErr").className = error || data?.error ? "err" : "err ok"; $("rsErr").textContent = error || data?.error ? msg(error || data.error) : "Шинэчлэгдлээ ✓";
   };
+};
+const asSheet = () => {
+  const L = (cache?.[0] || []).map((r) => r.data).filter((x) => x.type === "ABO" && x.id !== me.amway_id);
+  sheet(`<h2>Өөр хүний нүдээр харах</h2><p>Тухайн ABO нэвтрэхэд яг юу харагдахыг үзнэ.</p>` + L.map((x) => `<div class="row"><div><b>${esc(x.name)}</b><small>ID ${esc(x.id)}</small></div><button class="mini" data-v="${esc(x.id)}">Харах</button></div>`).join("") + `<button class="btn ghost" id="bk">Буцах</button>`);
+  $("bk").onclick = $("gear").onclick;
+  for (const b of $("panel").querySelectorAll("[data-v]")) b.onclick = () => { viewAs = b.dataset.v; $("sheet").hidden = true; openApp(); };
 };
 const impSheet = () => {
   sheet(`<h2>Мэдээлэл оруулах</h2><p>Claude-ын бэлдэж өгсөн <b>ochir-data.json</b> файлыг сонгоно уу.</p><input class="in" type="file" id="impF" accept=".json,application/json"><div class="err" id="impErr"></div><button class="btn ghost" id="bk">Буцах</button>`);
