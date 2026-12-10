@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="mn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Очир AI</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Очир AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12100e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 30%,#2a2520,#0c0b0a);color:#efe3c6;font:16px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+.box{width:min(360px,100%);text-align:center}
+img{width:120px;height:120px;border-radius:28px;box-shadow:0 12px 40px #0008}
+h1{font:600 30px/1.1 Georgia,serif;letter-spacing:.04em;margin:20px 0 6px;color:#e6cf98}
+p{margin:0 0 22px;color:#b9ab8d;font-size:14px}
+input[type=password]{width:100%;font-size:17px;padding:14px 16px;border-radius:12px;border:1px solid #5a4b30;background:#1a1714;color:#f4e8cc;outline:none}
+input:focus{border-color:#d6b46c}
+label{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0;font-size:14px;color:#cdbf9f}
+button{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:linear-gradient(#e6cf98,#c9a45c);color:#1b1610}
+.err{color:#ff9a8a;min-height:22px;font-size:14px;margin-top:10px}
+</style></head><body>
+<form class="box" id="f" hidden>
+<img src="icon-512.png" alt="">
+<h1>ОЧИР AI</h1><p>Нууц үгээ оруулна уу</p>
+<input type="password" id="pw" autocomplete="current-password" placeholder="Нууц үг" required>
+<label><input type="checkbox" id="rm" checked> Энэ төхөөрөмж дээр сануулах</label>
+<button type="submit">Нээх</button><div class="err" id="err"></div>
+</form>
+<script>
+{
+const b64=(s)=>Uint8Array.from(atob(s),(c)=>c.charCodeAt(0));
+const K="ochirKey";
+let blob;
+const load=()=>blob||(blob=fetch("app.enc",{cache:"no-cache"}).then((r)=>r.text()).then(b64));
+const open_=async(raw)=>{
+  const d=await load(),iv=d.slice(16,28),ct=d.slice(28);
+  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct));
+  document.open();document.write(html);document.close();
+};
+const derive=async(pw)=>{
+  const d=await load(),salt=d.slice(0,16);
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:310000},base,256));
+};
+const f=document.getElementById("f"),err=document.getElementById("err");
+f.onsubmit=async(e)=>{e.preventDefault();err.textContent="Нээж байна…";
+  const rm=document.getElementById("rm").checked;
+  try{const raw=await derive(document.getElementById("pw").value);
+    try{if(rm)localStorage.setItem(K,btoa(String.fromCharCode(...raw)))}catch{}
+    await open_(raw);
+  }catch{err.textContent="Нууц үг буруу байна, эсвэл интернэт алга."}};
+(async()=>{let s;try{s=localStorage.getItem(K)}catch{}
+  // saved key stays valid across updates (fixed salt); falls back to the form if it fails
+  if(s){try{await open_(b64(s));return}catch{try{localStorage.removeItem(K)}catch{}}}
+  f.hidden=false;document.getElementById("pw").focus();})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script></body></html>
