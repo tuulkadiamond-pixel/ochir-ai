@@ -39,6 +39,7 @@ p{margin:0 0 18px;color:#b9ab8d;font-size:14px}
 .mini.no{background:#3a2f26;color:#f0b9a8}
 .menu .btn{margin-bottom:10px}
 [hidden]{display:none!important}
+.pw{position:relative}.pw .in{padding-right:52px}.eye{position:absolute;right:6px;top:6px;width:42px;height:40px;border:0;background:none;color:#d6b46c;font-size:20px;cursor:pointer}
 </style></head><body>
 
 <div class="screen" id="sLogin" hidden><form class="box" id="fLogin">
@@ -230,4 +231,7 @@ const impSheet = () => {
 route();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+function pwEyes(root){(root||document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const w=document.createElement('div');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='eye';b.textContent='👁';b.setAttribute('aria-label','Нууц үг харах');b.onclick=()=>{const h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'🙈':'👁';i.focus()};w.appendChild(b)})}
+pwEyes();new MutationObserver(()=>pwEyes()).observe(document.body,{childList:true,subtree:true});
 </script></body></html>
