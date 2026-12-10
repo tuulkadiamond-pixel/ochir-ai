@@ -158,8 +158,8 @@ const openApp = async () => {
     const orders = { asOf: m.asOf, orders: ordList };
     const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders) }).replace(/</g, "\\u003c");
     const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-      + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>';
-    $("frame").srcdoc = head + tpl.data.body + "</body></html>";
+      + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a)}})<\/script>';
+    $("frame").srcdoc = head + tpl.data.body + "</body></html>"; $("gear").hidden = true;
     show("app"); badge();
   } catch (e) { $("loadTxt").textContent = msg(e); }
 };
@@ -167,9 +167,10 @@ const openApp = async () => {
 // settings sheet
 const sheet = (html) => { $("panel").innerHTML = html; $("sheet").hidden = false; };
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
-const badge = async () => { if (!me?.admin) return; const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); };
+const badge = async () => { if (!me?.admin) return; const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); const mark = () => { try { for (const a of $("frame").contentDocument.querySelectorAll('a[href="#account"]')) a.innerHTML = '<i class="dot"></i>Миний аккаунт' + (n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>` : ""); } catch {} }; mark(); $("frame").addEventListener("load", mark, { once: true }); };
+addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); });
 $("gear").onclick = () => {
-  sheet(`<h2>${esc(me.name || me.amway_id)}</h2><p>ID ${esc(me.amway_id)}</p><div class="menu">
+  sheet(`<h2>Миний аккаунт</h2><p>${esc(me.name || "")} · ID ${esc(me.amway_id)}</p><div class="menu">
     <button class="btn" id="mPw">Нууц үг солих</button>
     ${me.admin ? '<button class="btn" id="mAs">' + (viewAs ? "Өөрийнхөө харагдац руу буцах" : "Өөр хүний нүдээр харах") + '</button><button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
     <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
