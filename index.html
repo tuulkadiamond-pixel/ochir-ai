@@ -231,14 +231,14 @@ const parseOrders = (rows) => {
   const hi = rows.findIndex((r) => r.some((c) => String(c).trim() === "Захиалгын дугаар"));
   if (hi < 0) throw new Error("Энэ Amway-ийн захиалгын түүхийн файл биш байна (\"Захиалгын дугаар\" багана алга).");
   const H = rows[hi].map((c) => String(c).trim()), col = (n) => H.indexOf(n);
-  const c = { id: col("Хэрэглэгчийн дугаар"), name: col("Хэрэглэгчийн нэр"), no: col("Захиалгын дугаар"), date: col("Байршуулсан огноо"), item: col("Бүтээгдэхүүний нэр"), st: col("Хүргэлтийн төлөв"), pay: col("Төлбөрийн төлөв"), pv: col("Оноо"), amt: col("Нийт дүн") };
+  const c = { id: col("Хэрэглэгчийн дугаар"), name: col("Хэрэглэгчийн нэр"), no: col("Захиалгын дугаар"), date: col("Байршуулсан огноо"), item: col("Бүтээгдэхүүний нэр"), code: col("Барааны тэмдэгт"), st: col("Хүргэлтийн төлөв"), pay: col("Төлбөрийн төлөв"), pv: col("Оноо"), amt: col("Нийт дүн") };
   const dt = (v) => { if (typeof v === "number") { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); } const t = String(v || "").trim(); const m = t.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : t; };
   const num = (v) => parseFloat(String(v ?? "").replace(/[\s,]/g, "")) || 0;
   const D = new Map();
   for (const r of rows.slice(hi + 1)) {
     const no = String(r[c.no] ?? "").trim(), id = String(r[c.id] ?? "").trim(); if (!no || !id) continue;
     let o = D.get(no); if (!o) D.set(no, o = { id, name: String(r[c.name] ?? "").trim(), no, date: dt(r[c.date]), pv: num(r[c.pv]), amt: num(r[c.amt]), st: String(r[c.st] ?? ""), pay: String(r[c.pay] ?? ""), items: [] });
-    const it = String(r[c.item] ?? "").trim(); if (it) { const e = o.items.find((x) => x[0] === it); e ? e[1]++ : o.items.push([it, 1]); }
+    const it = String(r[c.item] ?? "").trim(), cd = c.code >= 0 ? String(r[c.code] ?? "").trim() : ""; if (it) { const e = o.items.find((x) => x[0] === it); e ? e[1]++ : o.items.push(cd ? [it, 1, cd] : [it, 1]); }
   }
   return [...D.values()];
 };
