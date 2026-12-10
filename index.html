@@ -34,7 +34,7 @@ button{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-ra
 <script>
 {
 const b64=(s)=>Uint8Array.from(atob(s),(c)=>c.charCodeAt(0));
-const K="ochirKey";
+const K="ochirKey:"+location.pathname.replace(/index\.html$/,"");
 let blob;
 const load=()=>blob||(blob=fetch("app.enc",{cache:"no-cache"}).then((r)=>r.text()).then(b64));
 const open_=async(raw)=>{
