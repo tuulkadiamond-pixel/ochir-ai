@@ -1495,7 +1495,7 @@
   },
   {
    "code": "127473",
-   "name": "ARTISTRY GO VIBRANT™ Тосон болон хуурай хацар өнгөлөгч 2/1",
+   "name": "Artistry Go Vibrant™ Тосон болон хуурай хацар өнгөлөгч 2/1",
    "size": "5 г/4 г",
    "grp": "Гоо сайхан",
    "sub": "ARTISTRY™ Гоел чимэглэлийн гоо сайхны бүтээгдэхүүн / Нүд болон хацар",
@@ -1520,7 +1520,14 @@
    "kp": [
     93
    ],
-   "img": "img/127473.jpg?v=90d1fdda"
+   "img": "img/127473.jpg?v=90d1fdda",
+   "imgs": [
+    "img/127473-2.jpg?v=379b6193"
+   ],
+   "imgcap": [
+    "Pink Spring Fling",
+    "Mauvy Night"
+   ]
   },
   {
    "code": "126738",
