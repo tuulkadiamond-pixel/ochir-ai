@@ -1759,35 +1759,43 @@
    "shades": [
     [
      "124155",
-     "Lunch Date Pink"
+     "201 Lunch Date Pink",
+     "#a55560"
     ],
     [
      "124156",
-     "Photobomb Fuschia"
+     "202 Photobomb Fuschia",
+     "#98385e"
     ],
     [
      "124157",
-     "Recharge Rose"
+     "203 Recharge Rose",
+     "#984e4d"
     ],
     [
      "124158",
-     "Road Trip Red"
+     "204 Road Trip Red",
+     "#a82d42"
     ],
     [
      "124159",
-     "Firecracker Red"
+     "205 Firecracker Red",
+     "#aa2f44"
     ],
     [
      "124161",
-     "Blush Crush"
+     "207 Blush Crush",
+     "#aa675e"
     ],
     [
      "124162",
-     "Lazy Day Latte"
+     "208 Lazy Day Latte",
+     "#9e6a6c"
     ],
     [
      "124163",
-     "Love Note Nude"
+     "209 Love Note Nude",
+     "#a77667"
     ]
    ],
    "retail": 119180.0,
@@ -1796,6 +1804,26 @@
    "pv": 14.0,
    "kp": [
     98
+   ],
+   "img": "img/124155.jpg?v=6e4461a1",
+   "imgs": [
+    "img/124155-2.jpg?v=b432d259",
+    "img/124155-3.jpg?v=3a939a88",
+    "img/124155-4.jpg?v=4c6fa587",
+    "img/124155-5.jpg?v=c2b6ac8f",
+    "img/124155-6.jpg?v=f46c78fa",
+    "img/124155-7.jpg?v=b9506cb0",
+    "img/124155-8.jpg?v=8231f037"
+   ],
+   "imgcap": [
+    "201 Lunch Date Pink",
+    "202 Photobomb Fuschia",
+    "203 Recharge Rose",
+    "204 Road Trip Red",
+    "205 Firecracker Red",
+    "207 Blush Crush",
+    "208 Lazy Day Latte",
+    "209 Love Note Nude"
    ]
   },
   {
