@@ -160,7 +160,7 @@ const openApp = async () => {
     const plans = { canEdit: !(me.admin && viewAs), me: rootId || me.amway_id, plans: Object.fromEntries((pl.data || []).map((r) => [r.amway_id, r.data])) };
     const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders), "plans.json": JSON.stringify(plans) }).replace(/</g, "\\u003c");
     const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="about:srcdoc">'
-      + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a)}})<\/script>';
+      + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a);const b=document.createElement("a");b.href="#notes";b.innerHTML="<i class=\\"dot\\"></i>Миний тэмдэглэл";b.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:notes","*")};n.appendChild(b)}})<\/script>';
     $("frame").srcdoc = head + tpl.data.body + "</body></html>"; $("gear").hidden = true;
     show("app"); badge();
   } catch (e) { $("loadTxt").textContent = msg(e); }
@@ -170,7 +170,7 @@ const openApp = async () => {
 const sheet = (html) => { $("panel").innerHTML = html; $("sheet").hidden = false; };
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
 const badge = async () => { if (!me?.admin) return; const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); const mark = () => { try { for (const a of $("frame").contentDocument.querySelectorAll('a[href="#account"]')) a.innerHTML = '<i class="dot"></i>Миний аккаунт' + (n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>` : ""); } catch {} }; mark(); $("frame").addEventListener("load", mark, { once: true }); };
-addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); });
+addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); if (e.source === $("frame").contentWindow && e.data === "ochir:notes") noteSheet(); });
 addEventListener("message", async (e) => {
   if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:plan") return;
   const { error } = await sb.rpc("save_plan", { p: e.data.data });
@@ -178,12 +178,46 @@ addEventListener("message", async (e) => {
 });
 $("gear").onclick = () => {
   sheet(`<h2>Миний аккаунт</h2><p>${esc(me.name || "")} · ID ${esc(me.amway_id)}</p><div class="menu">
-    <button class="btn" id="mOrd">Захиалгын түүх оруулах</button><button class="btn" id="mPw">Нууц үг солих</button>
+    <button class="btn" id="mNote">🔒 Миний тэмдэглэл</button><button class="btn" id="mOrd">Захиалгын түүх оруулах</button><button class="btn" id="mPw">Нууц үг солих</button>
     ${me.admin ? '<button class="btn" id="mAs">' + (viewAs ? "Өөрийнхөө харагдац руу буцах" : "Өөр хүний нүдээр харах") + '</button><button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
     <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
   $("mOut").onclick = logout; $("mClose").onclick = () => { $("sheet").hidden = true; };
-  $("mPw").onclick = pwSheet; $("mOrd").onclick = ordSheet;
+  $("mPw").onclick = pwSheet; $("mOrd").onclick = ordSheet; $("mNote").onclick = noteSheet;
   if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; $("mAs").onclick = viewAs ? () => { viewAs = null; $("sheet").hidden = true; openApp(); } : asSheet; }
+};
+// private notes: encrypted in the browser with a separate code (AES-GCM, PBKDF2)
+const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u))), ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const noteKey = async (code, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+const noteEnc = async (code, text) => { const s = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await noteKey(code, s), new TextEncoder().encode(text)); return JSON.stringify({ v: 1, s: b64(s), iv: b64(iv), c: b64(c) }); };
+const noteDec = async (code, body) => { const o = JSON.parse(body); const t = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(o.iv) }, await noteKey(code, ub64(o.s)), ub64(o.c)); return new TextDecoder().decode(t); };
+const noteSheet = async () => {
+  if (viewAs) { sheet(`<h2>Миний тэмдэглэл</h2><p>"Өөр хүний нүдээр харах" үед тэмдэглэл нээгдэхгүй.</p><button class="btn ghost" id="bk">Буцах</button>`); $("bk").onclick = $("gear").onclick; return; }
+  sheet(`<h2>🔒 Миний тэмдэглэл</h2><div id="nt">Ачаалж байна…</div><button class="btn ghost" id="bk">Хаах</button>`);
+  $("bk").onclick = () => { $("sheet").hidden = true; };
+  const { data, error } = await sb.from("notes").select("body,updated_at").maybeSingle();
+  if (error) { $("nt").innerHTML = `<div class="err">${esc(msg(error))}</div>`; return; }
+  const editor = (code, text, when) => {
+    $("nt").innerHTML = `<p style="font-size:13px;opacity:.7">Зөвхөн танд харагдана. ${when ? "Сүүлд хадгалсан: " + esc(new Date(when).toLocaleString("mn-MN")) : ""}</p>
+      <textarea class="in" id="ntT" rows="14" style="font:16px/1.5 inherit;resize:vertical" placeholder="Энд бичнэ үү…"></textarea>
+      <button class="btn" id="ntS">Хадгалах</button><div class="err" id="ntE"></div>`;
+    $("ntT").value = text;
+    $("ntS").onclick = async () => {
+      $("ntE").className = "err"; $("ntE").textContent = "Хадгалж байна…";
+      const body = await noteEnc(code, $("ntT").value);
+      const { error } = await sb.from("notes").upsert({ owner: (await sb.auth.getUser()).data.user.id, body, updated_at: new Date().toISOString() });
+      $("ntE").className = error ? "err" : "err ok"; $("ntE").textContent = error ? msg(error) : "Хадгалагдлаа ✓";
+    };
+  };
+  if (!data) {
+    $("nt").innerHTML = `<p>Тэмдэглэлээ түгжих <b>тусдаа код</b> сонгоно уу (6+ тэмдэгт). Тэмдэглэл таны утсан дээр шифрлэгдээд хадгалагдана — энэ кодыг хэн ч (бид ч) мэдэхгүй. <b>Кодоо мартвал тэмдэглэлийг сэргээх боломжгүй</b>, тиймээс сайн санаарай.</p>
+      <form id="ntF"><input class="in" id="nc1" type="password" minlength="6" autocomplete="new-password" placeholder="Тэмдэглэлийн код" required><input class="in" id="nc2" type="password" minlength="6" autocomplete="new-password" placeholder="Код дахин" required><button class="btn" type="submit">Эхлэх</button><div class="err" id="ncE"></div></form>`;
+    pwEyes($("nt"));
+    $("ntF").onsubmit = (e) => { e.preventDefault(); if ($("nc1").value !== $("nc2").value) { $("ncE").textContent = "Хоёр код таарахгүй байна."; return; } editor($("nc1").value, "", null); };
+    return;
+  }
+  $("nt").innerHTML = `<form id="ntF"><input class="in" id="nc1" type="password" autocomplete="off" placeholder="Тэмдэглэлийн код" required><button class="btn" type="submit">Нээх</button><div class="err" id="ncE"></div></form>`;
+  pwEyes($("nt"));
+  $("ntF").onsubmit = async (e) => { e.preventDefault(); const code = $("nc1").value; try { editor(code, await noteDec(code, data.body), data.updated_at); } catch { $("ncE").textContent = "Код буруу байна."; } };
 };
 const pwSheet = () => {
   sheet(`<h2>Нууц үг солих</h2><form id="fPw"><input class="in" id="nPw" type="password" autocomplete="new-password" minlength="8" placeholder="Шинэ нууц үг (8+ тэмдэгт)" required>
