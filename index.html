@@ -185,6 +185,12 @@ addEventListener("message", async (e) => {
   e.source.postMessage({ t: "ochir:hidden", id: e.data.id, ok: !error, err: error ? msg(error) : "" }, "*");
 });
 addEventListener("message", async (e) => {
+  if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:catBest") return;
+  if (!me?.admin || viewAs) { e.source.postMessage({ t: "ochir:catSaved", code: e.data.code, ok: false, err: "зөвхөн админ" }, "*"); return; }
+  const { error } = await sb.rpc("admin_set_catalog_best", { pcode: String(e.data.code), pbest: !!e.data.best });
+  e.source.postMessage({ t: "ochir:catSaved", code: e.data.code, ok: !error, err: error ? msg(error) : "" }, "*");
+});
+addEventListener("message", async (e) => {
   if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:catEdit") return;
   if (!me?.admin || viewAs) { e.source.postMessage({ t: "ochir:catSaved", code: e.data.code, ok: false, err: "зөвхөн админ" }, "*"); return; }
   const { error } = await sb.rpc("admin_set_catalog_item", { pcode: String(e.data.code), pprice: +e.data.price, ppv: +e.data.pv });
