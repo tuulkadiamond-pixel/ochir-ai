@@ -172,6 +172,10 @@ $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = t
 const badge = async () => { if (!me?.admin) return; const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); const mark = () => { try { for (const a of $("frame").contentDocument.querySelectorAll('a[href="#account"]')) a.innerHTML = '<i class="dot"></i>Миний аккаунт' + (n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>` : ""); } catch {} }; mark(); $("frame").addEventListener("load", mark, { once: true }); };
 addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); if (e.source === $("frame").contentWindow && e.data === "ochir:notes") noteSheet(); });
 addEventListener("message", async (e) => {
+  if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:ack" || !me?.admin || viewAs) return;
+  await sb.rpc("admin_ack_members", { ids: (e.data.ids || []).map(String) });
+});
+addEventListener("message", async (e) => {
   if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:hide") return;
   if (!me?.admin || viewAs) return;
   const { error } = await sb.rpc("admin_hide_member", { mid: String(e.data.id) });
