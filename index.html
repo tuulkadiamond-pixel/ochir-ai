@@ -143,6 +143,9 @@ const openApp = async () => {
       sb.from("meta").select("v").eq("k", "team").maybeSingle(),
       sb.from("app_files").select("body").eq("name", "template").maybeSingle(),
     ]));
+    let catalog = null;
+    try { const [cr, ce] = await Promise.all([fetch("catalog.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null), sb.from("app_files").select("body").eq("name", "catalog_edits").maybeSingle()]);
+      if (cr) { const E = ce.data ? JSON.parse(ce.data.body || "{}") : {}; for (const it of cr.items || []) if (E[it.code]) Object.assign(it, E[it.code]); catalog = cr; } } catch {}
     if (!tpl.data) { $("loadTxt").textContent = "Апп хараахан бэлэн болоогүй байна. Туулка мэдээллээ оруулсны дараа нээгдэнэ."; if (me.admin) { show("app"); $("frame").srcdoc = "<p style='font:16px system-ui;padding:40px'>Мэдээлэл алга. ⚙ → Мэдээлэл оруулах.</p>"; } return; }
     const m = meta.data?.v || {};
     let members = mem.map((r) => r.data), team, ordList = ord.map((r) => r.data);
@@ -158,7 +161,7 @@ const openApp = async () => {
     const orders = { asOf: m.asOf, orders: ordList };
     const pl = await sb.from("plans").select("amway_id,data");
     const plans = { canEdit: !(me.admin && viewAs), me: rootId || me.amway_id, plans: Object.fromEntries((pl.data || []).map((r) => [r.amway_id, r.data])) };
-    const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders), "plans.json": JSON.stringify(plans) }).replace(/</g, "\\u003c");
+    const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders), "plans.json": JSON.stringify(plans), ...(catalog ? { "catalog.json": JSON.stringify(catalog) } : {}) }).replace(/</g, "\\u003c");
     const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="about:srcdoc">'
       + '<script>window.__admin=' + (!!me.admin && !viewAs) + '<\/script>' + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a);const b=document.createElement("a");b.href="#notes";b.innerHTML="<i class=\\"dot\\"></i>Миний тэмдэглэл";b.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:notes","*")};n.appendChild(b)}})<\/script>';
     $("frame").srcdoc = head + tpl.data.body + "</body></html>"; $("gear").hidden = true;
@@ -180,6 +183,12 @@ addEventListener("message", async (e) => {
   if (!me?.admin || viewAs) return;
   const { error } = await sb.rpc("admin_hide_member", { mid: String(e.data.id) });
   e.source.postMessage({ t: "ochir:hidden", id: e.data.id, ok: !error, err: error ? msg(error) : "" }, "*");
+});
+addEventListener("message", async (e) => {
+  if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:catEdit") return;
+  if (!me?.admin || viewAs) { e.source.postMessage({ t: "ochir:catSaved", code: e.data.code, ok: false, err: "зөвхөн админ" }, "*"); return; }
+  const { error } = await sb.rpc("admin_set_catalog_item", { pcode: String(e.data.code), pprice: +e.data.price, ppv: +e.data.pv });
+  e.source.postMessage({ t: "ochir:catSaved", code: e.data.code, ok: !error, err: error ? msg(error) : "" }, "*");
 });
 addEventListener("message", async (e) => {
   if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:plan") return;
