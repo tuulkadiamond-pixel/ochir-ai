@@ -145,7 +145,7 @@ const openApp = async () => {
     ]));
     let catalog = null;
     try { const [cr, ce] = await Promise.all([fetch("catalog.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null), sb.from("app_files").select("body").eq("name", "catalog_edits").maybeSingle()]);
-      if (cr) { const E = ce.data ? JSON.parse(ce.data.body || "{}") : {}; for (const it of cr.items || []) if (E[it.code]) Object.assign(it, E[it.code]); catalog = cr; } } catch {}
+      if (cr) { const E = ce.data ? JSON.parse(ce.data.body || "{}") : {}; for (const it of cr.items || []) { if (E[it.code]) Object.assign(it, E[it.code]); if (it.img) it.img = new URL(it.img, location.href).href; } catalog = cr; } } catch {}
     if (!tpl.data) { $("loadTxt").textContent = "Апп хараахан бэлэн болоогүй байна. Туулка мэдээллээ оруулсны дараа нээгдэнэ."; if (me.admin) { show("app"); $("frame").srcdoc = "<p style='font:16px system-ui;padding:40px'>Мэдээлэл алга. ⚙ → Мэдээлэл оруулах.</p>"; } return; }
     const m = meta.data?.v || {};
     let members = mem.map((r) => r.data), team, ordList = ord.map((r) => r.data);
