@@ -1667,43 +1667,53 @@
    "shades": [
     [
      "124144",
-     "Saturday Peach"
+     "101 Saturday Peach",
+     "#f93559"
     ],
     [
      "124145",
-     "Weekend Rosé"
+     "102 Weekend Rosé",
+     "#9d4d4d"
     ],
     [
      "124146",
-     "Mauvelous Morning"
+     "103 Mauvelous Morning",
+     "#8d3434"
     ],
     [
      "124147",
-     "Berry Special"
+     "104 Berry Special Evening",
+     "#7b1818"
     ],
     [
      "124149",
-     "Secret Crush Scarlet"
+     "106 Secret Crush Scarlet",
+     "#ac061c"
     ],
     [
      "124150",
-     "Take Charge Red"
+     "107 Take Charge Red",
+     "#be1313"
     ],
     [
      "124151",
-     "Text Me Terracotta"
+     "108 Text Me Terracotta",
+     "#8b1313"
     ],
     [
      "124152",
-     "Spice Meets Nice"
+     "109 Spice Meets Nice",
+     "#ee3f3f"
     ],
     [
      "124153",
-     "Crush on Coral Evening"
+     "110 Crush on Coral",
+     "#e11a21"
     ],
     [
      "124154",
-     "Go-Co CoCoа"
+     "111 Go-Go Cocoa",
+     "#720d17"
     ]
    ],
    "retail": 119180.0,
@@ -1712,6 +1722,17 @@
    "pv": 14.0,
    "kp": [
     99
+   ],
+   "img": "img/124144.jpg?v=4a1d6806",
+   "imgs": [
+    "img/124144-2.jpg?v=cfba57fc",
+    "img/124144-3.jpg?v=a8c88908",
+    "img/124144-4.jpg?v=ac167127",
+    "img/124144-5.jpg?v=6cb127a8",
+    "img/124144-6.jpg?v=e5229bbb",
+    "img/124144-7.jpg?v=e45460c9",
+    "img/124144-8.jpg?v=5df242c3",
+    "img/124144-9.jpg?v=fd48bbcf"
    ]
   },
   {
