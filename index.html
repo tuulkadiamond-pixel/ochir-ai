@@ -163,7 +163,7 @@ const openApp = async () => {
     const plans = { canEdit: !(me.admin && viewAs), me: rootId || me.amway_id, plans: Object.fromEntries((pl.data || []).map((r) => [r.amway_id, r.data])) };
     const D = JSON.stringify({ "team.json": JSON.stringify(team), "orders.json": JSON.stringify(orders), "plans.json": JSON.stringify(plans), ...(catalog ? { "catalog.json": JSON.stringify(catalog) } : {}) }).replace(/</g, "\\u003c");
     const head = '<!DOCTYPE html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="about:srcdoc">'
-      + '<script>window.__admin=' + (!!me.admin && !viewAs) + '<\/script>' + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a);const b=document.createElement("a");b.href="#notes";b.innerHTML="<i class=\\"dot\\"></i>Миний тэмдэглэл";b.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:notes","*")};n.appendChild(b)}})<\/script>';
+      + '<script>window.__admin=' + (!!me.admin && !viewAs) + '<\/script>' + '<script>(()=>{const D=' + D + ';const f=window.fetch.bind(window);window.fetch=(u,o)=>{const k=String(u).split("/").pop();return D[k]!=null?Promise.resolve(new Response(D[k],{headers:{"Content-Type":"application/json"}})):f(u,o)};})()<\/script>' + '<script>addEventListener("DOMContentLoaded",()=>{for(const n of document.querySelectorAll(".rail nav,nav.tabs")){const a=document.createElement("a");a.href="#account";a.innerHTML="<i class=\\"dot\\"></i>Миний аккаунт";a.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:account","*")};n.appendChild(a);if(!window.__admin)continue;const b=document.createElement("a");b.href="#notes";b.innerHTML="<i class=\\"dot\\"></i>Миний тэмдэглэл";b.onclick=(e)=>{e.preventDefault();parent.postMessage("ochir:notes","*")};n.appendChild(b)}})<\/script>';
     $("frame").srcdoc = head + tpl.data.body + "</body></html>"; $("gear").hidden = true;
     show("app"); badge();
   } catch (e) { $("loadTxt").textContent = msg(e); }
@@ -203,11 +203,11 @@ addEventListener("message", async (e) => {
 });
 $("gear").onclick = () => {
   sheet(`<h2>Миний аккаунт</h2><p>${esc(me.name || "")} · ID ${esc(me.amway_id)}</p><div class="menu">
-    <button class="btn" id="mNote">🔒 Миний тэмдэглэл</button><button class="btn" id="mOrd">Захиалгын түүх оруулах</button><button class="btn" id="mPw">Нууц үг солих</button>
+    ${me.admin ? '<button class="btn" id="mNote">🔒 Миний тэмдэглэл</button>' : ""}<button class="btn" id="mOrd">Захиалгын түүх оруулах</button><button class="btn" id="mPw">Нууц үг солих</button>
     ${me.admin ? '<button class="btn" id="mAs">' + (viewAs ? "Өөрийнхөө харагдац руу буцах" : "Өөр хүний нүдээр харах") + '</button><button class="btn" id="mReq">Бүртгэлүүд, зөвшөөрөл</button><button class="btn" id="mImp">Мэдээлэл оруулах</button>' : ""}
     <button class="btn ghost" id="mOut">Гарах</button><button class="btn ghost" id="mClose">Хаах</button></div>`);
   $("mOut").onclick = logout; $("mClose").onclick = () => { $("sheet").hidden = true; };
-  $("mPw").onclick = pwSheet; $("mOrd").onclick = ordSheet; $("mNote").onclick = noteSheet;
+  $("mPw").onclick = pwSheet; $("mOrd").onclick = ordSheet; if ($("mNote")) $("mNote").onclick = noteSheet;
   if (me.admin) { $("mReq").onclick = reqSheet; $("mImp").onclick = impSheet; $("mAs").onclick = viewAs ? () => { viewAs = null; $("sheet").hidden = true; openApp(); } : asSheet; }
 };
 // private notes: encrypted in the browser with a separate code (AES-GCM, PBKDF2)
@@ -216,6 +216,7 @@ const noteKey = async (code, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", 
 const noteEnc = async (code, text) => { const s = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await noteKey(code, s), new TextEncoder().encode(text)); return JSON.stringify({ v: 1, s: b64(s), iv: b64(iv), c: b64(c) }); };
 const noteDec = async (code, body) => { const o = JSON.parse(body); const t = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(o.iv) }, await noteKey(code, ub64(o.s)), ub64(o.c)); return new TextDecoder().decode(t); };
 const noteSheet = async () => {
+  if (!me?.admin) return;
   if (viewAs) { sheet(`<h2>Миний тэмдэглэл</h2><p>"Өөр хүний нүдээр харах" үед тэмдэглэл нээгдэхгүй.</p><button class="btn ghost" id="bk">Буцах</button>`); $("bk").onclick = $("gear").onclick; return; }
   sheet(`<h2>🔒 Миний тэмдэглэл</h2><div id="nt">Ачаалж байна…</div><button class="btn ghost" id="bk">Хаах</button>`);
   $("bk").onclick = () => { $("sheet").hidden = true; };
