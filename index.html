@@ -22,6 +22,7 @@ p{margin:0 0 18px;color:#b9ab8d;font-size:14px}
 .in{display:block;width:100%;font-size:17px;padding:14px 16px;margin-bottom:10px;border-radius:12px;border:1px solid #5a4b30;background:#1a1714;color:#f4e8cc;outline:none}
 .in:focus{border-color:#d6b46c}
 .btn{width:100%;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:linear-gradient(#e6cf98,#c9a45c);color:#1b1610;cursor:pointer}
+.rem{display:flex;align-items:center;gap:10px;margin:2px 2px 14px;font-size:15px;color:#e6cf98;cursor:pointer}.rem input{width:20px;height:20px;accent-color:#c9a45c;margin:0}
 .btn.ghost{background:none;border:1px solid #5a4b30;color:#e6cf98;margin-top:10px}
 .link{background:none;border:0;color:#d6b46c;font-size:15px;margin-top:16px;cursor:pointer;text-decoration:underline}
 .err{color:#ff9a8a;min-height:22px;font-size:14px;margin-top:10px}
@@ -47,6 +48,7 @@ p{margin:0 0 18px;color:#b9ab8d;font-size:14px}
   <h1>ОЧИР AI</h1><p>Amway ID, нууц үгээрээ нэвтэрнэ үү</p>
   <input class="in" id="lId" inputmode="numeric" autocomplete="username" placeholder="Amway ID дугаар" required>
   <input class="in" id="lPw" type="password" autocomplete="current-password" placeholder="Нууц үг" required>
+  <label class="rem"><input type="checkbox" id="lRem"> Amway ID-г сана</label>
   <button class="btn" type="submit">Нэвтрэх</button>
   <div class="err" id="lErr"></div>
   <button class="link" type="button" id="toSignup">Шинээр бүртгүүлэх</button>
@@ -99,6 +101,7 @@ const logout = async () => { await sb.auth.signOut(); location.reload(); };
 
 $("fLogin").onsubmit = async (e) => {
   e.preventDefault(); $("lErr").textContent = "Нэвтэрч байна…";
+  try { $("lRem").checked ? localStorage.setItem("ochir:lid", $("lId").value.trim()) : localStorage.removeItem("ochir:lid"); } catch {}
   const { error } = await sb.auth.signInWithPassword({ email: mail($("lId").value), password: $("lPw").value });
   if (error) { $("lErr").textContent = msg(error); return; }
   $("lErr").textContent = ""; route();
@@ -342,4 +345,6 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 
 function pwEyes(root){(root||document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const w=document.createElement('div');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='eye';b.textContent='👁';b.setAttribute('aria-label','Нууц үг харах');b.onclick=()=>{const h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'🙈':'👁';i.focus()};w.appendChild(b)})}
 pwEyes();new MutationObserver(()=>pwEyes()).observe(document.body,{childList:true,subtree:true});
+
+try { const v = localStorage.getItem("ochir:lid"); if (v) { document.getElementById("lId").value = v; document.getElementById("lRem").checked = true; } } catch {}
 </script></body></html>
