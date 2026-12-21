@@ -91,7 +91,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const show = (id) => { for (const s of ["sLogin", "sSignup", "sPending", "sLoading", "app"]) $(s).hidden = s !== id; };
 let me = null;
 
-const ERR = { "Invalid login credentials": "ID эсвэл нууц үг буруу байна.", "User already registered": "Энэ ID аль хэдийн бүртгэлтэй байна. Нэвтэрнэ үү.", unknown_id: "Энэ ID манай багийн жагсаалтад алга.", taken: "Энэ ID-г өөр хүн бүртгүүлсэн байна. Туулкад хандаарай." };
+const ERR = { "Invalid login credentials": "ID эсвэл нууц үг буруу байна.", "User already registered": "Энэ ID аль хэдийн бүртгэлтэй байна. Нэвтэрнэ үү.", unknown_id: "Энэ ID манай багийн жагсаалтад алга.", taken: "Энэ ID-г өөр хүн бүртгүүлсэн байна. Туулкад хандаарай.", rc_only: "Та одоогоор Хэрэглэгч (RC) статустай байна. Очирт зөвхөн VIP+ болон ABO нэвтэрнэ. Amway дээр статусаа VIP+ болгон шинэчилнэ үү. Шинэчилсэн бол Туулкад хэлээрэй, мэдээлэл шинэчлэгдсэний дараа нэвтэрнэ." };
 const msg = (e) => { const m = e?.message || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "Алдаа: " + m; };
 
 $("toSignup").onclick = () => show("sSignup");
@@ -114,7 +114,7 @@ $("fSignup").onsubmit = async (e) => {
   if (error) { $("rErr").textContent = msg(error); return; }
   if (!data.session) { $("rErr").textContent = "Бүртгэл үүссэн ч нэвтрэх боломжгүй байна. Туулкад хандаарай."; return; }
   const r = await sb.rpc("register_amway", { aid: id });
-  if (r.error) { $("rErr").textContent = msg(r.error); await sb.auth.signOut(); return; }
+  if (r.error) { if (String(r.error.message).includes("rc_only")) { show("sPending"); $("pendTxt").textContent = msg(r.error); return; } $("rErr").textContent = msg(r.error); await sb.auth.signOut(); return; }
   $("rErr").textContent = ""; route();
 };
 $("pendRe").onclick = () => route();
@@ -131,6 +131,7 @@ const route = async () => {
     if (r.error) { show("sPending"); $("pendTxt").textContent = msg(r.error); return; }
     return route();
   }
+  if (me.type === "RC" && !me.admin) { show("sPending"); $("pendTxt").textContent = ERR.rc_only; return; }
   if (me.status !== "approved") { show("sPending"); $("pendTxt").textContent = me.status === "rejected" ? "Таны бүртгэлийг зөвшөөрөөгүй байна. Туулкад хандаарай." : "Таны бүртгэлийг Туулка зөвшөөрсний дараа нээгдэнэ."; return; }
   await openApp();
 };
