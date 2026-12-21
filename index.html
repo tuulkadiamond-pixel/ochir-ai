@@ -179,6 +179,13 @@ const openApp = async () => {
   } catch (e) { $("loadTxt").textContent = msg(e); }
 };
 
+// апп удаан далд байгаад буцаж нээгдэхэд шинэ хувилбар, шинэ мэдээллийг татна
+let hidAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hidAt = Date.now(); return; }
+  if (hidAt && Date.now() - hidAt > 10 * 60 * 1000 && me && !$("app").hidden) { hidAt = 0; cache = null; openApp(); }
+});
+
 // settings sheet
 const sheet = (html) => { $("panel").innerHTML = html; $("sheet").hidden = false; };
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
