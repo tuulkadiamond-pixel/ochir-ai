@@ -32,7 +32,7 @@ p{margin:0 0 18px;color:#b9ab8d;font-size:14px}
 #gear{position:fixed;z-index:30;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:40px;border-radius:50%;border:1px solid #d9cdb4;background:#fffdfa;color:#6e665c;font-size:20px;cursor:pointer;box-shadow:0 2px 10px #0002}
 #gear b{position:absolute;top:-4px;right:-4px;background:#c0392b;color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
 .sheet{position:fixed;inset:0;z-index:40;background:#0008;display:grid;place-items:end center}
-.panel{width:min(520px,100%);max-height:88%;overflow:auto;background:#1f5c4a;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));color:#efe3c6}
+.panel{width:min(520px,100%);max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;background:#1f5c4a;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));color:#efe3c6}
 .panel h2{font:600 22px Georgia,serif;color:#e6cf98;margin:0 0 12px}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2d7560}
 .row small{color:#a89a7c;display:block}
@@ -91,7 +91,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const show = (id) => { for (const s of ["sLogin", "sSignup", "sPending", "sLoading", "app"]) $(s).hidden = s !== id; };
 let me = null;
 
-const ERR = { "Invalid login credentials": "ID эсвэл нууц үг буруу байна.", "User already registered": "Энэ ID аль хэдийн бүртгэлтэй байна. Нэвтэрнэ үү.", unknown_id: "Энэ ID манай багийн жагсаалтад алга.", taken: "Энэ ID-г өөр хүн бүртгүүлсэн байна. Туулкад хандаарай.", rc_only: "Та одоогоор Хэрэглэгч (RC) статустай байна. Очирт зөвхөн VIP+ болон ABO нэвтэрнэ. Amway дээр статусаа VIP+ болгон шинэчилнэ үү. Шинэчилсэн бол Туулкад хэлээрэй, мэдээлэл шинэчлэгдсэний дараа нэвтэрнэ." };
+const ERR = { "Invalid login credentials": "ID эсвэл нууц үг буруу байна.", "User already registered": "Энэ ID аль хэдийн бүртгэлтэй байна. Нэвтэрнэ үү.", unknown_id: "Энэ ID манай багийн жагсаалтад алга. Утасны дугаар биш, Amway ID-гаа (жишээ нь 7029…) бичнэ үү. Хэрэв зөв бол Туулкад хэлээрэй, тэр холбож өгнө.", taken: "Энэ ID-г өөр хүн бүртгүүлсэн байна. Туулкад хандаарай.", rc_only: "Та одоогоор Хэрэглэгч (RC) статустай байна. Очирт зөвхөн VIP+ болон ABO нэвтэрнэ. Amway дээр статусаа VIP+ болгон шинэчилнэ үү. Шинэчилсэн бол Туулкад хэлээрэй, мэдээлэл шинэчлэгдсэний дараа нэвтэрнэ." };
 const msg = (e) => { const m = e?.message || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "Алдаа: " + m; };
 
 $("toSignup").onclick = () => show("sSignup");
@@ -189,7 +189,7 @@ document.addEventListener("visibilitychange", () => {
 // settings sheet
 const sheet = (html) => { $("panel").innerHTML = html; $("sheet").hidden = false; };
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
-const badge = async () => { if (!me?.admin) return; if (viewAs) { $("gear").innerHTML = "⚙"; return; } const { data } = await sb.rpc("admin_requests"); const n = (data || []).filter((r) => r.status === "pending").length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); const mark = () => { try { for (const a of $("frame").contentDocument.querySelectorAll('a[href="#account"]')) a.innerHTML = '<i class="dot"></i>Миний аккаунт' + (n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>` : ""); } catch {} }; mark(); $("frame").addEventListener("load", mark, { once: true }); };
+const badge = async () => { if (!me?.admin) return; if (viewAs) { $("gear").innerHTML = "⚙"; return; } const [{ data }, un] = await Promise.all([sb.rpc("admin_requests"), sb.rpc("admin_unlinked")]); const n = (data || []).filter((r) => r.status === "pending").length + ((un && un.data) || []).length; $("gear").innerHTML = "⚙" + (n ? `<b>${n}</b>` : ""); const mark = () => { try { for (const a of $("frame").contentDocument.querySelectorAll('a[href="#account"]')) a.innerHTML = '<i class="dot"></i>Миний аккаунт' + (n ? ` <b style="background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${n}</b>` : ""); } catch {} }; mark(); $("frame").addEventListener("load", mark, { once: true }); };
 addEventListener("message", (e) => { if (e.source === $("frame").contentWindow && e.data === "ochir:account") $("gear").onclick(); if (e.source === $("frame").contentWindow && e.data === "ochir:notes") noteSheet(); });
 addEventListener("message", async (e) => {
   if (e.source !== $("frame").contentWindow || !e.data || e.data.t !== "ochir:ack" || !me?.admin || viewAs) return;
@@ -304,6 +304,13 @@ const reqSheet = async () => {
     <button class="mini no" data-a="${esc(r.amway_id)}">Нууц үг</button></div></div>`).join("") || "Одоохондоо бүртгэл алга.";
   for (const b of $("rq").querySelectorAll("[data-u]")) b.onclick = async () => { b.disabled = true; const { error } = await sb.rpc("admin_set_status", { uid: b.dataset.u, st: b.dataset.s }); if (error) alertIn(msg(error)); reqSheet(); badge(); };
   for (const b of $("rq").querySelectorAll("[data-a]")) b.onclick = () => resetSheet(b.dataset.a);
+  const un = await sb.rpc("admin_unlinked");
+  if (!un.error && un.data && un.data.length) {
+    const w = document.createElement("div");
+    w.innerHTML = `<h2 style="margin-top:18px">ID таараагүй бүртгэл · ${un.data.length}</h2><p style="font-size:13.5px;opacity:.85">Эдгээр хүмүүс бүртгүүлсэн ч бичсэн ID нь багийн жагсаалтад олдоогүй. Утасны дугаараар таарвал "Холбох" дарж зөвшөөрнө. Тэд дараа нь бүртгүүлсэн ID (дугаар)-аараа нэвтэрнэ.</p>` + un.data.map((r) => `<div class="row"><div><b>${esc(r.match_name || "Олдсонгүй")}</b><small>Бичсэн: ${esc(r.typed)}${r.match_id ? " → ID " + esc(r.match_id) + " · " + esc(r.match_type || "") : " · Amway ID-гаа шалгаад дахин бүртгүүлэхийг хэлээрэй"}</small></div><div>${r.match_id ? `<button class="mini" data-lu="${esc(r.user_id)}" data-la="${esc(r.match_id)}">Холбох</button>` : ""}</div></div>`).join("");
+    $("rq").after(w);
+    for (const b of w.querySelectorAll("[data-lu]")) b.onclick = async () => { b.disabled = true; const { error } = await sb.rpc("admin_link_user", { uid: b.dataset.lu, aid: b.dataset.la }); if (error) alertIn(msg(error)); reqSheet(); badge(); };
+  }
 };
 const alertIn = (t) => { const d = document.createElement("div"); d.className = "err"; d.textContent = t; $("panel").prepend(d); };
 const resetSheet = (aid) => {
